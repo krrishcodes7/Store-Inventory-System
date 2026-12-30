@@ -146,6 +146,21 @@
         <i class="bi bi-search"></i>
         <p class="mb-0">No products match your current filter.</p>
       </div>
+      <div id="paginationBar" class="p-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="small text-muted" id="paginationInfo"></span>
+        <div class="d-flex align-items-center gap-2">
+          <select id="pageSizeSelect" class="form-select form-select-sm" style="width: auto;">
+            <option value="25" selected>25 / page</option>
+            <option value="50">50 / page</option>
+            <option value="100">100 / page</option>
+            <option value="all">Show all</option>
+          </select>
+          <div class="btn-group btn-group-sm">
+            <button type="button" class="btn btn-outline-secondary" id="prevPageBtn">Prev</button>
+            <button type="button" class="btn btn-outline-secondary" id="nextPageBtn">Next</button>
+          </div>
+        </div>
+      </div>
     {% else %}
       <div class="empty-state">
         <i class="bi bi-box-seam"></i>
@@ -265,35 +280,60 @@
     });
   });
 
-  // Client-side search & filtering
+  // Client-side search, filtering & pagination
   const searchInput = document.getElementById('productSearch');
   const categorySelect = document.getElementById('categoryFilter');
   const statusSelect = document.getElementById('statusFilter');
+  const pageSizeSelect = document.getElementById('pageSizeSelect');
+  const prevPageBtn = document.getElementById('prevPageBtn');
+  const nextPageBtn = document.getElementById('nextPageBtn');
+  const paginationInfo = document.getElementById('paginationInfo');
+  const paginationBar = document.getElementById('paginationBar');
   const rows = Array.from(document.querySelectorAll('#productsTable tbody tr'));
   const emptyMsg = document.getElementById('noProductMatch');
+  let currentPage = 1;
 
-  function applyFilters() {
+  function applyFilters(resetPage = false) {
+    if (resetPage) currentPage = 1;
     const q = (searchInput?.value || '').trim().toLowerCase();
     const cat = categorySelect?.value || '';
     const status = statusSelect?.value || '';
-    let visible = 0;
 
-    rows.forEach(row => {
+    const matched = rows.filter(row => {
       const matchName = !q || row.dataset.name.includes(q);
       const matchCat = !cat || row.dataset.category === cat;
       const matchStatus = !status || row.dataset.status === status;
-      const show = matchName && matchCat && matchStatus;
-      row.classList.toggle('d-none', !show);
-      if (show) visible++;
+      return matchName && matchCat && matchStatus;
     });
 
-    if (emptyMsg) {
-      emptyMsg.classList.toggle('d-none', visible > 0);
+    const rawSize = pageSizeSelect?.value || '25';
+    const pageSize = rawSize === 'all' ? Math.max(matched.length, 1) : parseInt(rawSize, 10);
+    const totalPages = Math.max(Math.ceil(matched.length / pageSize), 1);
+    if (currentPage > totalPages) currentPage = totalPages;
+
+    const start = (currentPage - 1) * pageSize;
+    const end = start + pageSize;
+    const visibleSet = new Set(matched.slice(start, end));
+
+    rows.forEach(row => row.classList.toggle('d-none', !visibleSet.has(row)));
+
+    if (emptyMsg) emptyMsg.classList.toggle('d-none', matched.length > 0);
+    if (paginationBar) paginationBar.classList.toggle('d-none', matched.length === 0);
+    if (paginationInfo) {
+      const showStart = matched.length === 0 ? 0 : start + 1;
+      const showEnd = Math.min(end, matched.length);
+      paginationInfo.textContent = `Showing ${showStart}–${showEnd} of ${matched.length} products (Page ${currentPage} of ${totalPages})`;
     }
+    if (prevPageBtn) prevPageBtn.disabled = currentPage <= 1;
+    if (nextPageBtn) nextPageBtn.disabled = currentPage >= totalPages;
   }
 
-  searchInput?.addEventListener('input', applyFilters);
-  categorySelect?.addEventListener('change', applyFilters);
-  statusSelect?.addEventListener('change', applyFilters);
+  searchInput?.addEventListener('input', () => applyFilters(true));
+  categorySelect?.addEventListener('change', () => applyFilters(true));
+  statusSelect?.addEventListener('change', () => applyFilters(true));
+  pageSizeSelect?.addEventListener('change', () => applyFilters(true));
+  prevPageBtn?.addEventListener('click', () => { currentPage--; applyFilters(false); });
+  nextPageBtn?.addEventListener('click', () => { currentPage++; applyFilters(false); });
+  applyFilters(true);
 </script>
 {% endblock %}
