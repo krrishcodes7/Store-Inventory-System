@@ -1,146 +1,116 @@
-# Store Inventory Management System
+# StockFlow — Store Inventory Management System
 
-A Flask-based web application for managing inventory and tracking product assignments to students.
+A full-stack Flask web application for managing campus store inventory, tracking product assignments to students, monitoring low-stock and overdue alerts, and exporting analytics reports.
 
 ## Features
 
-- **User Authentication**
-  - Secure login system
-  - Role-based access control (Admin/User)
-  - Session management
+- **Authentication & Security**
+  - Password hashing with Werkzeug (`generate_password_hash` / `check_password_hash`)
+  - Session-based login with role-based access control (Admin / Staff)
+  - CSRF protection across all forms and AJAX requests (`Flask-WTF`)
+  - Demo mode support so recruiters can explore safely with 1-click auto-fill
+- **Dashboard (`/`)**
+  - Real-time KPI cards (Total Products, Units in Stock, Active Assignments, Low Stock Alerts)
+  - Category distribution doughnut chart (`Chart.js`)
+  - Recent assignment history and active student assignment tracker
+- **Inventory Store (`/store`)**
+  - Add, edit, and delete products (supports quantity down to `0`)
+  - Live search, category filter, and stock status filter
+  - Visual stock-level health meters and low-stock badges
+- **Student Management (`/students`)**
+  - Register and remove students with roll number & email validation
+  - Assign available products (auto-decrements stock) and process returns (auto-restores stock)
+  - Search by name/roll number and filter by department
+- **Reports & Analytics (`/reports`)**
+  - Interactive charts: Products by Category, Students by Department, and 30-day Stock Levels Trend (`/api/analytics`)
+  - One-click CSV exports (`/export/products`, `/export/students`)
+- **Notifications (`/notifications`)**
+  - Low-stock warnings with direct restock shortcuts
+  - Overdue return alerts (> 30 days)
+- **Activity Logs (`/activity_logs`) & Settings (`/settings`)**
+  - Paginated admin audit trail of logins, stock updates, and assignments
+  - System overview and password management (locked when `DEMO_MODE=true`)
 
-- **Inventory Management**
-  - Add, edit, and delete products
-  - Track product quantities and stock levels
-  - Categorize products
-  - Low stock alerts
+## Demo Login Credentials
 
-- **Student Management**
-  - Maintain student records
-  - Assign products to students
-  - Track product assignments and returns
-  - View assignment history
+- **Username:** `admin`
+- **Password:** `admin`
 
-- **Reporting**
-  - Inventory status
-  - Assignment history
-  - Activity logs
+*(Configurable via `ADMIN_USERNAME` and `ADMIN_PASSWORD` environment variables.)*
 
-## Prerequisites
+## Local Setup
 
-- Python 3.8+
-- pip (Python package manager)
-- Git (optional, for version control)
+```bash
+git clone https://github.com/krrishcodes7/Store-Inventory-System.git
+cd Store-Inventory-System
+python -m venv .venv
+# Windows:
+.venv\Scripts\activate
+# macOS/Linux:
+source .venv/bin/activate
 
-## Installation
+pip install -r requirements.txt
+python app.py
+```
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/yourusername/store-inventory-system.git
-   cd store-inventory-system
-   ```
+Open `http://127.0.0.1:5000` in your browser. Database tables and realistic sample data are created automatically on first run.
 
-2. **Create a virtual environment** (recommended)
-   ```bash
-   python -m venv venv
-   source venv/bin/activate  # On Windows use `venv\Scripts\activate`
-   ```
+## Deploy Live (Free Resume Link)
 
-3. **Install dependencies**
-   ```bash
-   pip install -r requirements.txt
-   ```
+### Option 1: Render (Recommended — Auto-deploys from GitHub)
 
-4. **Set up the database**
-   ```bash
-   python init_database.py
-   ```
-   This will:
-   - Create the SQLite database file
-   - Create an admin user (username: admin, password: admin)
-   - Add sample data for testing
+This repo includes `render.yaml`, `Procfile`, and `runtime.txt` preconfigured for Render.
 
-5. **Configure environment variables**
-   Create a `.env` file in the project root with the following content:
-   ```
-   FLASK_APP=app.py
-   FLASK_ENV=development
-   SECRET_KEY=your-secret-key-here
-   DATABASE_URL=sqlite:///inventory.db
-   ```
+1. Push this repo to GitHub.
+2. Go to [render.com](https://render.com) → **New +** → **Blueprint** (or **Web Service**).
+3. Connect `krrishcodes7/Store-Inventory-System`.
+4. Render automatically reads `render.yaml`, generates a secure `SECRET_KEY`, sets `SESSION_COOKIE_SECURE=true`, and starts Gunicorn with a `/health` check.
+5. Copy your live HTTPS URL (e.g., `https://store-inventory-system.onrender.com`) onto your resume!
 
-## Running the Application
+> **Note:** Render's free tier sleeps after ~15 minutes of inactivity and wakes in ~30–60 seconds. Local SQLite resets on redeploy and automatically re-seeds sample data; to persist user edits across deploys, attach a free PostgreSQL database and set `DATABASE_URL` in Render's Environment tab.
 
-1. **Start the development server**
-   ```bash
-   flask run
-   ```
-   or
-   ```bash
-   python app.py
-   ```
+### Option 2: PythonAnywhere (No cold start + persistent SQLite)
 
-2. **Access the application**
-   Open your web browser and go to: http://localhost:5000
-
-## Default Login Credentials
-
-- **Admin User**
-  - Username: admin
-  - Password: admin
+1. Create a free account at [pythonanywhere.com](https://www.pythonanywhere.com).
+2. Clone the repo in a Bash console and install requirements in a virtualenv.
+3. Add a **Web App** (Manual config, Python 3.12), point the WSGI file to `from app import app as application`, and reload.
 
 ## Project Structure
 
+```text
+Store-Inventory-System/
+├── app.py                  # Flask application, models, routes, auto-seeding
+├── requirements.txt        # Clean production dependencies
+├── render.yaml             # Render Blueprint deployment config
+├── Procfile                # Gunicorn startup command
+├── runtime.txt             # Python version pin for PaaS hosts
+├── .env.example            # Sample environment variables
+├── static/
+│   └── css/style.css       # Custom responsive SaaS theme
+└── templates/
+    ├── base.html           # Shared sidebar layout & top bar
+    ├── login.html          # Split-panel login with demo autofill
+    ├── dashboard.html      # KPI cards, charts & assignment overview
+    ├── store.html          # Inventory CRUD, search & filters
+    ├── student_details.html # Student CRUD, assign & return modals
+    ├── reports.html        # Analytics charts & CSV exports
+    ├── notifications.html  # Low-stock & overdue alerts
+    ├── settings.html       # Account security & system stats
+    ├── activity_logs.html  # Paginated audit log
+    ├── 404.html            # Custom 404 error page
+    └── 500.html            # Custom 500 error page
 ```
-store-inventory-system/
-├── app.py                  # Main application file
-├── models.py               # Database models
-├── init_db.py              # Database initialization script
-├── requirements.txt        # Python dependencies
-├── config.py               # Configuration settings
-├── .env                    # Environment variables
-├── logs/                   # Application logs
-├── uploads/                # File uploads
-└── templates/              # HTML templates
-    ├── base.html           # Base template
-    ├── index.html          # Dashboard
-    ├── login.html          # Login page
-    ├── store.html          # Inventory management
-    ├── student_details.html # Student management
-    ├── reports.html        # Reports
-    └── 404.html            # 404 error page
-```
 
-## API Endpoints
+## Environment Variables
 
-### Authentication
-- `POST /login` - User login
-- `GET /logout` - User logout
+See `.env.example` for all supported variables:
 
-### Products
-- `GET /store` - View all products
-- `POST /add_product` - Add a new product
-- `POST /update_product` - Update a product
-- `POST /delete_product/<int:product_id>` - Delete a product
-
-### Students
-- `GET /students` - View all students
-- `POST /add_student` - Add a new student
-- `POST /assign_product/<int:student_id>` - Assign product to student
-- `POST /return_product/<int:student_id>` - Return product from student
-
-## License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## Contributing
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
-## Support
-
-For support, please open an issue in the GitHub repository.
+| Variable | Default | Description |
+| --- | --- | --- |
+| `SECRET_KEY` | dev key | Flask session signing key (auto-generated on Render) |
+| `DATABASE_URL` | `sqlite:///inventory.db` | SQLAlchemy URI (`postgres://` auto-normalized) |
+| `SESSION_COOKIE_SECURE` | `false` | Set `true` on HTTPS hosts |
+| `DEMO_MODE` | `true` | Shows demo credentials on login & locks password changes |
+| `SEED_SAMPLE_DATA` | `true` | Seeds realistic sample records when DB is empty |
+| `ADMIN_USERNAME` | `admin` | Default admin username |
+| `ADMIN_PASSWORD` | `admin` | Default admin password |

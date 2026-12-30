@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Activity Logs{% endblock %}
+{% block page_title %}Activity Logs{% endblock %}
+{% block page_subtitle %}Complete audit trail of logins, stock updates, and student assignments{% endblock %}
+
+{% block content %}
+<div class="app-card">
+  <div class="app-card-header">
+    <h2 class="h6 fw-bold mb-0"><i class="bi bi-clock-history text-primary me-2"></i>Audit Trail</h2>
+    <span class="pill pill-muted">{{ logs.total }} events</span>
+  </div>
+  <div class="table-responsive">
+    {% if logs.items %}
+      <table class="table table-clean mb-0">
+        <thead>
+          <tr>
+            <th>Timestamp (UTC)</th>
+            <th>Action</th>
+            <th>User</th>
+            <th>Details</th>
+            <th>IP Address</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in logs.items %}
+            <tr>
+              <td class="small text-muted text-nowrap">{{ log.timestamp.strftime('%b %d, %Y %H:%M:%S') if log.timestamp else '—' }}</td>
+              <td>
+                {% if 'delete' in log.action %}
+                  <span class="pill pill-danger">{{ log.action }}</span>
+                {% elif 'assign' in log.action %}
+                  <span class="pill pill-info">{{ log.action }}</span>
+                {% elif 'return' in log.action or 'add' in log.action %}
+                  <span class="pill pill-success">{{ log.action }}</span>
+                {% elif 'update' in log.action %}
+                  <span class="pill pill-warning">{{ log.action }}</span>
+                {% else %}
+                  <span class="pill pill-indigo">{{ log.action }}</span>
+                {% endif %}
+              </td>
+              <td class="fw-medium">{{ log.user.username if log.user else 'system' }}</td>
+              <td class="small">{{ log.details or '—' }}</td>
+              <td class="small text-muted"><code>{{ log.ip_address or '—' }}</code></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="empty-state">
+        <i class="bi bi-journal-text"></i>
+        <p class="mb-0">No activity recorded yet.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if logs.pages > 1 %}
+    <div class="p-3 border-top d-flex justify-content-between align-items-center">
+      <span class="small text-muted">Page {{ logs.page }} of {{ logs.pages }}</span>
+      <nav>
+        <ul class="pagination pagination-sm mb-0">
+          <li class="page-item {% if not logs.has_prev %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('activity_logs', page=logs.prev_num) if logs.has_prev else '#' }}">Previous</a>
+          </li>
+          <li class="page-item {% if not logs.has_next %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('activity_logs', page=logs.next_num) if logs.has_next else '#' }}">Next</a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

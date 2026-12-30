@@ -1,0 +1,317 @@
+{% extends "base.html" %}
+{% block title %}Students{% endblock %}
+{% block page_title %}Student Management{% endblock %}
+{% block page_subtitle %}Maintain student records, issue equipment, and track returns{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Registered Students</div>
+        <div class="stat-value">{{ students|length }}</div>
+      </div>
+      <div class="stat-icon bg-soft-indigo"><i class="bi bi-people"></i></div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">With Assigned Item</div>
+        <div class="stat-value">{{ students|selectattr('product_id')|list|length }}</div>
+      </div>
+      <div class="stat-icon bg-soft-info"><i class="bi bi-bag-check"></i></div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Products Ready to Assign</div>
+        <div class="stat-value">{{ products|length }}</div>
+      </div>
+      <div class="stat-icon bg-soft-success"><i class="bi bi-box2-heart"></i></div>
+    </div>
+  </div>
+</div>
+
+<div class="app-card">
+  <div class="app-card-header">
+    <div class="d-flex flex-wrap align-items-center gap-2 flex-grow-1">
+      <div class="input-group input-group-sm" style="max-width: 260px;">
+        <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+        <input type="text" id="studentSearch" class="form-control" placeholder="Search name or roll no...">
+      </div>
+      <select id="deptFilter" class="form-select form-select-sm" style="max-width: 200px;">
+        <option value="">All Departments</option>
+        {% for dept in departments %}
+          <option value="{{ dept }}">{{ dept }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('export_students') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-download me-1"></i> CSV
+      </a>
+      <button type="button" class="btn btn-accent btn-sm" data-bs-toggle="modal" data-bs-target="#addStudentModal">
+        <i class="bi bi-person-plus me-1"></i> Add Student
+      </button>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    {% if students %}
+      <table class="table table-clean mb-0" id="studentsTable">
+        <thead>
+          <tr>
+            <th>Student</th>
+            <th>Roll Number</th>
+            <th>Department</th>
+            <th>Contact</th>
+            <th>Assigned Product</th>
+            <th>Issued On</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for student in students %}
+            <tr
+              data-search="{{ student.full_name|lower }} {{ student.roll_number|lower }} {{ (student.email or '')|lower }}"
+              data-dept="{{ student.department or '' }}"
+            >
+              <td class="fw-semibold">{{ student.full_name }}</td>
+              <td><code class="text-dark fw-semibold">{{ student.roll_number }}</code></td>
+              <td><span class="pill pill-muted">{{ student.department or 'N/A' }}</span></td>
+              <td class="small text-muted">
+                <div>{{ student.email or '—' }}</div>
+                {% if student.phone %}<div>{{ student.phone }}</div>{% endif %}
+              </td>
+              <td>
+                {% if student.current_product %}
+                  <div class="fw-medium text-dark">{{ student.current_product.name }}</div>
+                  <div class="small text-muted">{{ student.current_product.category }}</div>
+                {% else %}
+                  <span class="pill pill-muted">No product assigned</span>
+                {% endif %}
+              </td>
+              <td class="small text-muted">
+                {{ student.assignment_date.strftime('%b %d, %Y') if student.assignment_date else '—' }}
+              </td>
+              <td class="text-end text-nowrap">
+                {% if student.product_id %}
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-success return-btn"
+                    data-student-id="{{ student.id }}"
+                    data-student-name="{{ student.full_name }}"
+                    data-product-name="{{ student.current_product.name if student.current_product else 'product' }}"
+                  >
+                    <i class="bi bi-arrow-return-left me-1"></i> Return
+                  </button>
+                {% else %}
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-primary assign-btn"
+                    data-bs-toggle="modal"
+                    data-bs-target="#assignModal"
+                    data-student-id="{{ student.id }}"
+                    data-student-name="{{ student.full_name }}"
+                  >
+                    <i class="bi bi-box-arrow-up-right me-1"></i> Assign
+                  </button>
+                  {% if session.get('is_admin') %}
+                    <form method="POST" action="{{ url_for('delete_student', student_id=student.id) }}" class="d-inline" onsubmit="return confirm('Remove student {{ student.full_name|e }}?');">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete student">
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    </form>
+                  {% endif %}
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <div id="noStudentMatch" class="empty-state d-none">
+        <i class="bi bi-search"></i>
+        <p class="mb-0">No students match your search.</p>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <i class="bi bi-people"></i>
+        <div class="fw-semibold text-dark mb-1">No students registered yet</div>
+        <div class="small mb-3">Add students to begin assigning store inventory items.</div>
+        <button type="button" class="btn btn-accent btn-sm" data-bs-toggle="modal" data-bs-target="#addStudentModal">
+          <i class="bi bi-person-plus me-1"></i> Add Student
+        </button>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Add Student Modal -->
+<div class="modal fade" id="addStudentModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" method="POST" action="{{ url_for('add_student') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">Add New Student</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Full Name *</label>
+          <input type="text" name="fullName" class="form-control" required maxlength="100" placeholder="e.g., Meera Patel">
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Roll Number *</label>
+            <input type="text" name="rollNumber" class="form-control" required maxlength="20" placeholder="e.g., CS2025010">
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Department *</label>
+            <select name="department" class="form-select" required>
+              <option value="">Select department</option>
+              <option value="Computer Science">Computer Science</option>
+              <option value="Electronics & Comm">Electronics & Comm</option>
+              <option value="Electrical Engineering">Electrical Engineering</option>
+              <option value="Mechanical Engineering">Mechanical Engineering</option>
+              <option value="Civil Engineering">Civil Engineering</option>
+              <option value="Biology">Biology</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Email</label>
+            <input type="email" name="email" class="form-control" maxlength="120" placeholder="student@campus.edu">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Phone</label>
+            <input type="text" name="phone" class="form-control" maxlength="20" placeholder="+91 98000 00000">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-accent">Add Student</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Assign Product Modal -->
+<div class="modal fade" id="assignModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" method="POST" id="assignForm" action="">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">Assign Product</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="small text-muted mb-3">Issuing inventory item to <strong id="assignStudentName" class="text-dark"></strong>.</p>
+        {% if products %}
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Select Available Product *</label>
+            <select name="productId" class="form-select" required>
+              <option value="">Choose a product...</option>
+              {% for product in products %}
+                <option value="{{ product.id }}">{{ product.name }} — {{ product.category }} ({{ product.quantity }} left)</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-0">
+            <label class="form-label small fw-semibold">Notes (optional)</label>
+            <textarea name="notes" class="form-control" rows="2" placeholder="e.g., Issued for semester lab project"></textarea>
+          </div>
+        {% else %}
+          <div class="alert alert-warning mb-0 small">
+            No products are currently in stock. Restock items in the <a href="{{ url_for('store') }}">Inventory Store</a> first.
+          </div>
+        {% endif %}
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+        {% if products %}
+          <button type="submit" class="btn btn-accent">Confirm Assignment</button>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+
+  // Wire up Assign Modal
+  document.querySelectorAll('.assign-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.studentId;
+      document.getElementById('assignStudentName').textContent = btn.dataset.studentName;
+      document.getElementById('assignForm').action = `/assign_product/${id}`;
+    });
+  });
+
+  // Wire up Return buttons via fetch with CSRF token
+  document.querySelectorAll('.return-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.studentId;
+      const studentName = btn.dataset.studentName;
+      const productName = btn.dataset.productName;
+      if (!confirm(`Confirm return of "${productName}" from ${studentName}?`)) return;
+
+      btn.disabled = true;
+      try {
+        const res = await fetch(`/return_product/${id}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrfToken,
+            'X-Requested-With': 'XMLHttpRequest'
+          },
+          body: JSON.stringify({})
+        });
+        const data = await res.json();
+        if (data.success) {
+          window.location.reload();
+        } else {
+          alert(data.message || 'Could not return product.');
+          btn.disabled = false;
+        }
+      } catch (err) {
+        alert('Network error while returning product.');
+        btn.disabled = false;
+      }
+    });
+  });
+
+  // Search & Department filter
+  const searchInput = document.getElementById('studentSearch');
+  const deptSelect = document.getElementById('deptFilter');
+  const rows = Array.from(document.querySelectorAll('#studentsTable tbody tr'));
+  const emptyMsg = document.getElementById('noStudentMatch');
+
+  function applyStudentFilters() {
+    const q = (searchInput?.value || '').trim().toLowerCase();
+    const dept = deptSelect?.value || '';
+    let visible = 0;
+
+    rows.forEach(row => {
+      const matchQ = !q || row.dataset.search.includes(q);
+      const matchDept = !dept || row.dataset.dept === dept;
+      const show = matchQ && matchDept;
+      row.classList.toggle('d-none', !show);
+      if (show) visible++;
+    });
+
+    if (emptyMsg) emptyMsg.classList.toggle('d-none', visible > 0);
+  }
+
+  searchInput?.addEventListener('input', applyStudentFilters);
+  deptSelect?.addEventListener('change', applyStudentFilters);
+</script>
+{% endblock %}

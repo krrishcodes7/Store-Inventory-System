@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}Overview of inventory health, student assignments, and stock alerts{% endblock %}
+
+{% block content %}
+<!-- KPI Row -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Total Products</div>
+        <div class="stat-value">{{ total_products }}</div>
+        <div class="small text-muted mt-1">{{ total_students }} students registered</div>
+      </div>
+      <div class="stat-icon bg-soft-indigo"><i class="bi bi-boxes"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Units in Stock</div>
+        <div class="stat-value">{{ total_quantity }}</div>
+        <div class="small text-muted mt-1">Available across all items</div>
+      </div>
+      <div class="stat-icon bg-soft-success"><i class="bi bi-stack"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Active Assignments</div>
+        <div class="stat-value">{{ active_assignments }}</div>
+        <div class="small text-muted mt-1">Currently issued to students</div>
+      </div>
+      <div class="stat-icon bg-soft-info"><i class="bi bi-person-check"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Low Stock Alerts</div>
+        <div class="stat-value {{ 'text-warning' if low_stock_count > 0 else '' }}">{{ low_stock_count }}</div>
+        <div class="small text-muted mt-1">Items at or below minimum</div>
+      </div>
+      <div class="stat-icon bg-soft-warning"><i class="bi bi-exclamation-triangle"></i></div>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <a href="{{ url_for('store') }}" class="btn btn-accent btn-sm d-inline-flex align-items-center gap-2">
+    <i class="bi bi-plus-circle"></i> Manage Inventory
+  </a>
+  <a href="{{ url_for('students') }}" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-2">
+    <i class="bi bi-person-plus"></i> Manage Students
+  </a>
+  <a href="{{ url_for('reports') }}" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2">
+    <i class="bi bi-bar-chart"></i> View Reports
+  </a>
+  <a href="{{ url_for('notifications') }}" class="btn btn-outline-warning btn-sm d-inline-flex align-items-center gap-2">
+    <i class="bi bi-bell"></i> Alerts ({{ notification_count }})
+  </a>
+</div>
+
+<div class="row g-3 mb-4">
+  <!-- Category Distribution Chart -->
+  <div class="col-lg-5">
+    <div class="app-card h-100">
+      <div class="app-card-header">
+        <h2 class="h6 fw-bold mb-0"><i class="bi bi-pie-chart text-primary me-2"></i>Products by Category</h2>
+        <a href="{{ url_for('reports') }}" class="small text-decoration-none">Full report →</a>
+      </div>
+      <div class="app-card-body">
+        {% if products_by_category %}
+          <div class="chart-box">
+            <canvas id="dashboardCategoryChart"></canvas>
+          </div>
+        {% else %}
+          <div class="empty-state">
+            <i class="bi bi-pie-chart"></i>
+            <p class="mb-0">No products added yet.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Low Stock Alert Panel -->
+  <div class="col-lg-7">
+    <div class="app-card h-100">
+      <div class="app-card-header">
+        <h2 class="h6 fw-bold mb-0"><i class="bi bi-exclamation-triangle text-warning me-2"></i>Low Stock Items</h2>
+        <a href="{{ url_for('store') }}" class="small text-decoration-none">Restock in Store →</a>
+      </div>
+      <div class="table-responsive">
+        {% if low_stock_products %}
+          <table class="table table-clean mb-0">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Category</th>
+                <th>Stock</th>
+                <th>Min Level</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for product in low_stock_products %}
+                <tr>
+                  <td class="fw-semibold">{{ product.name }}</td>
+                  <td><span class="pill pill-muted">{{ product.category or 'Other' }}</span></td>
+                  <td class="fw-bold {{ 'text-danger' if product.quantity == 0 else 'text-warning' }}">{{ product.quantity }}</td>
+                  <td class="text-muted">{{ product.min_stock_level }}</td>
+                  <td>
+                    {% if product.quantity == 0 %}
+                      <span class="pill pill-danger"><i class="bi bi-x-circle"></i> Out of Stock</span>
+                    {% else %}
+                      <span class="pill pill-warning"><i class="bi bi-exclamation-circle"></i> Low Stock</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <div class="empty-state">
+            <i class="bi bi-check-circle text-success"></i>
+            <div class="fw-semibold text-dark">All inventory is well-stocked</div>
+            <div class="small">No items are currently below their minimum stock level.</div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Assignments -->
+<div class="app-card mb-4">
+  <div class="app-card-header">
+    <h2 class="h6 fw-bold mb-0"><i class="bi bi-clock-history text-info me-2"></i>Recent Assignment Activity</h2>
+    <a href="{{ url_for('students') }}" class="small text-decoration-none">Manage Students →</a>
+  </div>
+  <div class="table-responsive">
+    {% if recent_assignments %}
+      <table class="table table-clean mb-0">
+        <thead>
+          <tr>
+            <th>Student</th>
+            <th>Roll Number</th>
+            <th>Product</th>
+            <th>Category</th>
+            <th>Assigned Date</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in recent_assignments %}
+            <tr>
+              <td class="fw-semibold">{{ a.student.full_name if a.student else 'N/A' }}</td>
+              <td><code class="text-dark">{{ a.student.roll_number if a.student else '—' }}</code></td>
+              <td>{{ a.product.name if a.product else 'N/A' }}</td>
+              <td><span class="pill pill-muted">{{ a.product.category if a.product else 'Other' }}</span></td>
+              <td class="text-muted small">{{ a.assigned_date.strftime('%b %d, %Y') if a.assigned_date else '—' }}</td>
+              <td>
+                {% if a.status == 'assigned' %}
+                  <span class="pill pill-info"><i class="bi bi-dot"></i> Active</span>
+                {% else %}
+                  <span class="pill pill-success"><i class="bi bi-check2"></i> Returned</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="empty-state">
+        <i class="bi bi-inbox"></i>
+        <p class="mb-0">No assignments recorded yet.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Active Student Product Assignments -->
+<div class="app-card">
+  <div class="app-card-header">
+    <h2 class="h6 fw-bold mb-0"><i class="bi bi-person-badge text-primary me-2"></i>Active Student Product Assignments</h2>
+    <span class="pill pill-indigo">{{ active_assignments_list|length }} currently issued</span>
+  </div>
+  <div class="table-responsive">
+    {% if active_assignments_list %}
+      <table class="table table-clean mb-0">
+        <thead>
+          <tr>
+            <th>Student</th>
+            <th>Department</th>
+            <th>Assigned Product</th>
+            <th>Issued On</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in active_assignments_list %}
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ a.student.full_name if a.student else 'N/A' }}</div>
+                <div class="small text-muted">{{ a.student.roll_number if a.student else '' }}</div>
+              </td>
+              <td>{{ a.student.department if a.student and a.student.department else '—' }}</td>
+              <td>
+                <div class="fw-medium">{{ a.product.name if a.product else 'N/A' }}</div>
+                <div class="small text-muted">{{ a.product.category if a.product else '' }}</div>
+              </td>
+              <td class="text-muted small">{{ a.assigned_date.strftime('%b %d, %Y') if a.assigned_date else '—' }}</td>
+              <td><span class="pill pill-info">Active</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="empty-state">
+        <i class="bi bi-box2"></i>
+        <p class="mb-0">No active student assignments right now.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if products_by_category %}
+<script>
+  const categoryData = {{ category_chart_data|safe }};
+  const ctx = document.getElementById('dashboardCategoryChart');
+  if (ctx) {
+    new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        labels: Object.keys(categoryData),
+        datasets: [{
+          data: Object.values(categoryData),
+          backgroundColor: ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#f43f5e', '#8b5cf6'],
+          borderWidth: 2,
+          borderColor: '#ffffff'
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '66%',
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: { usePointStyle: true, padding: 14, font: { family: 'Inter', size: 12 } }
+          }
+        }
+      }
+    });
+  }
+</script>
+{% endif %}
+{% endblock %}
