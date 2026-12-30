@@ -978,46 +978,258 @@ def internal_server_error(e):
 
 
 # Database initialization & seeding
+def _build_institutional_products(today):
+    """Build 300+ realistic VPPCOE engineering college store products."""
+    items = []
+
+    catalog_specs = {
+        "Electronics": (
+            [
+                ("Dell Latitude 5440 Laptop", 14, 3, "Issued to CSE/IT faculty and project labs"),
+                ("HP ProDesk 400 Desktop PC", 22, 5, "Workstation for computer labs"),
+                ("HP LaserJet Pro M404dn Printer", 5, 2, "Duplex office laser printer"),
+                ("Epson EB-FH06 HD Projector", 6, 2, "1080p classroom & seminar hall projector"),
+                ("Canon EOS DSLR Camera", 2, 1, "Event and media cell documentation"),
+                ("Casio fx-991EX Scientific Calculator", 3, 6, "Exam-approved engineering calculator"),
+                ("Arduino Uno R3 Board", 18, 5, "ATmega328P microcontroller board"),
+                ("Arduino Mega 2560 Rev3", 10, 3, "Extended I/O embedded lab board"),
+                ("ESP32-WROOM-32 DevKit", 2, 6, "Wi-Fi + BLE IoT development board"),
+                ("NodeMCU ESP8266 Board", 16, 5, "IoT prototyping microcontroller"),
+                ("Raspberry Pi 5 (8GB) Kit", 8, 2, "AI & edge computing lab kit"),
+                ("Raspberry Pi 4 Model B (4GB)", 12, 3, "Mini-project single-board computer"),
+                ("TP-Link 24-Port Gigabit Switch", 4, 2, "Lab rack networking switch"),
+                ("D-Link Wi-Fi 6 Access Point", 7, 2, "Campus corridor wireless AP"),
+                ("Logitech Wired Keyboard K120", 40, 10, "Standard USB lab keyboard"),
+                ("Logitech Optical Mouse B100", 38, 10, "Standard USB lab mouse"),
+                ("Kingston 512GB NVMe SSD", 11, 3, "Lab workstation storage upgrade"),
+                ("Crucial 16GB DDR4 RAM Module", 9, 3, "Workstation memory upgrade"),
+                ("APC 600VA UPS Backup Unit", 15, 4, "Desktop power backup unit"),
+                ("Samsung 24-inch IPS Monitor", 14, 4, "Full HD lab display"),
+            ],
+            [
+                ("HDMI Cable", ["1.5m", "3m", "5m", "10m"]),
+                ("VGA Cable", ["1.5m", "3m", "5m"]),
+                ("CAT6 Patch Cord", ["1m", "2m", "5m", "10m"]),
+                ("USB-C Hub", ["4-Port", "6-Port", "HDMI Adapter"]),
+                ("USB Flash Drive", ["32GB", "64GB", "128GB"]),
+                ("Power Strip 6-Socket", ["2m Cord", "5m Cord", "Surge Protected"]),
+                ("Bluetooth Speaker", ["Portable", "Seminar"]),
+                ("Wireless Presenter Remote", ["Red Laser", "Green Laser"]),
+                ("Webcam HD", ["720p", "1080p Autofocus"]),
+                ("Headset with Mic", ["USB", "3.5mm Jack"]),
+                ("SMPS Power Supply", ["5V 3A", "12V 2A", "12V 5A", "24V 5A"]),
+                ("LED Display Module", ["16x2 LCD", "20x4 LCD", "0.96in OLED", "7-Segment"]),
+                ("Jumper Wire Set", ["M-M 40pc", "M-F 40pc", "F-F 40pc"]),
+                ("Solderless Breadboard", ["400-Point", "830-Point"]),
+                ("Laptop Charger Adapter", ["65W USB-C", "65W Barrel", "90W Dell"]),
+                ("Ethernet Crimping Tool", ["RJ45 Standard", "Pass-Through"]),
+                ("Cable Tester", ["RJ45/RJ11", "HDMI Signal"]),
+                ("Buzzer Module", ["Active 5V", "Passive 5V"]),
+                ("Battery Pack", ["9V Alkaline", "AA 4-Pack", "AAA 4-Pack", "18650 Li-ion"]),
+                ("DC Jack Adapter", ["Female", "Male"]),
+            ],
+        ),
+        "Lab Equipment": (
+            [
+                ("Tektronix Digital Storage Oscilloscope", 6, 2, "100 MHz dual-channel DSO for EXTC lab"),
+                ("Rigol Arbitrary Function Generator", 5, 2, "Waveform generator for electronics lab"),
+                ("Fluke 115 Digital Multimeter", 9, 3, "True-RMS multimeter for electrical lab"),
+                ("Mitutoyo Vernier Caliper (150mm)", 20, 5, "Mechanical metrology lab instrument"),
+                ("Mitutoyo Micrometer Screw Gauge", 18, 5, "Precision measurement tool"),
+                ("Olympus Compound Microscope", 10, 2, "Physics/applied science optics lab"),
+                ("Hakko FX-888D Soldering Station", 11, 3, "Temperature-controlled soldering unit"),
+                ("Saleae Logic Analyzer (8-Ch)", 4, 2, "Digital protocol debugging analyzer"),
+                ("LCR Meter Benchtop Unit", 3, 2, "Inductance, capacitance & resistance tester"),
+                ("Decade Resistance Box", 14, 4, "4-dial variable resistance standard"),
+                ("Wheatstone Bridge Apparatus", 8, 2, "Electrical measurements lab setup"),
+                ("Spectrometer Optical Bench", 6, 2, "Physics optics refraction experiment"),
+                ("Travelling Microscope", 5, 2, "Physics measurement microscope"),
+                ("Van de Graaff Generator", 2, 1, "Electrostatics demonstration apparatus"),
+                ("CNC Mini Milling Trainer", 2, 1, "Mechanical workshop trainer unit"),
+            ],
+            [
+                ("Sensor Module", ["Ultrasonic HC-SR04", "DHT22 Temp/Humidity", "PIR Motion", "IR Obstacle", "LDR Light", "MQ-2 Gas", "Soil Moisture", "MPU-6050 IMU", "BMP280 Pressure", "Flex Sensor", "Hall Effect", "Relay 1-Ch", "Relay 4-Ch"]),
+                ("Servo / Motor", ["SG90 Micro Servo", "MG996R Metal Servo", "NEMA 17 Stepper", "L298N Motor Driver", "DC Gear Motor 12V"]),
+                ("IC Chip Pack", ["7400 NAND", "7402 NOR", "7404 NOT", "7408 AND", "7432 OR", "7486 XOR", "7474 D-FlipFlop", "7490 Counter", "LM358 Op-Amp", "LM741 Op-Amp", "NE555 Timer", "L293D Driver"]),
+                ("Glassware Set", ["Beaker 100ml", "Beaker 250ml", "Beaker 500ml", "Conical Flask 250ml", "Measuring Cylinder 100ml", "Volumetric Flask 500ml", "Pipette 10ml", "Burette 50ml", "Test Tube Rack", "Funnel Glass"]),
+                ("Lab Probe / Lead", ["CRO BNC Probe", "Banana-to-Clip Lead", "Alligator Clip Pair", "Multimeter Probe Set", "Thermocouple Type-K"]),
+                ("Resistor Kit", ["1/4W Carbon Film", "1/2W Assorted", "Potentiometer 10k", "Potentiometer 100k"]),
+                ("Capacitor Kit", ["Ceramic Disc", "Electrolytic Assorted", "Supercapacitor 1F"]),
+                ("Diode / Transistor Pack", ["1N4007 Diode", "LED 5mm Assorted", "BC547 NPN", "2N2222 NPN", "IRFZ44N MOSFET"]),
+                ("Meter Instrument", ["Analog Ammeter 0-5A", "Analog Voltmeter 0-30V", "Galvanometer Center-Zero", "Clamp Meter AC/DC"]),
+                ("Workshop Hand Tool", ["Spanner Set", "Allen Key Set", "Hacksaw Frame", "Ball Peen Hammer", "Bench Vice 4in", "File Flat Bastard", "Try Square", "Center Punch", "Wire Stripper", "Nose Plier"]),
+            ],
+        ),
+        "Stationery": (
+            [
+                ("A4 Copier Paper Ream (500 Sheets)", 60, 15, "75 GSM multipurpose exam & office paper"),
+                ("A3 Engineering Drawing Sheet Pack", 35, 10, "Drafting sheets for EG lab"),
+                ("University Exam Answer Booklet", 2, 20, "32-page stitched answer sheets"),
+                ("Practical Lab Journal (120 Pages)", 85, 20, "Ruled + blank alternating lab manual"),
+                ("Attendance Register (Hardbound)", 28, 8, "Semester classroom attendance log"),
+                ("Stock Inventory Ledger Book", 12, 3, "Store audit physical ledger"),
+            ],
+            [
+                ("Whiteboard Marker", ["Black", "Blue", "Red", "Green", "Assorted Pack"]),
+                ("Permanent Marker", ["Black Fine", "Blue Chisel", "Red Bold"]),
+                ("Highlighter Set", ["Yellow", "Green", "Pink", "Assorted 4-Pack"]),
+                ("Ballpoint Pen Box", ["Blue 50-Pack", "Black 50-Pack", "Red 20-Pack"]),
+                ("Graph Book", ["A4 mm-Grid", "A4 cm-Grid", "Logarithmic Sheet Pad"]),
+                ("Notebook", ["A4 200pg Ruled", "A4 200pg Unruled", "Spiral 300pg", "Meeting Register"]),
+                ("File Folder", ["Arch Lever File", "Spring Clip File", "Clear Sleeve Pack", "Plastic L-Folder", "Expanding Envelope"]),
+                ("Desk Supply", ["Stapler No.10", "Stapler Pins Box", "Heavy-Duty Stapler", "Paper Clips Box", "Binder Clips 19mm", "Binder Clips 32mm", "Glue Stick", "Fevicol 200g", "Cello Tape 1in", "Masking Tape 2in", "Scissors 8in", "Paper Cutter", "Single Hole Punch", "Double Hole Punch"]),
+                ("Board Accessory", ["Magnetic Duster", "Chalk Box White", "Chalk Box Colored", "Push Pins Box", "Sticky Notes 3x3"]),
+                ("Envelope Pack", ["A4 Kraft", "A5 White", "Window Mailing", "Exam Seal Cover"]),
+                ("Drafting Tool", ["Mini Drafter", "T-Square 24in", "Set Square Pair", "Protractor 180deg", "Compass Box", "French Curve Set"]),
+                ("Stamp & Ink", ["Blue Stamp Pad", "Red Stamp Pad", "Correction Pen", "Rubber Eraser Pack", "HB Pencil Box"]),
+            ],
+        ),
+        "Furniture": (
+            [
+                ("Ergonomic Mesh Computer Chair", 42, 8, "Adjustable swivel chair for computer labs"),
+                ("Dual-Seater Classroom Bench", 30, 5, "Powder-coated steel & laminated desk"),
+                ("Engineering Drawing Table", 16, 4, "Tilting drafting table for EG hall"),
+                ("Faculty Office Desk", 12, 3, "Wooden cabin desk with drawers"),
+                ("Seminar Hall Podium", 4, 1, "Acoustic wooden lectern with mic mount"),
+                ("Steel Storage Almirah", 14, 3, "Lockable 6ft store & department cabinet"),
+                ("Metal Lab Stool", 48, 10, "Height-fixed workshop/chemistry stool"),
+                ("Library Bookshelf Rack", 10, 2, "6-tier slotted angle steel rack"),
+                ("Modular Conference Table", 3, 1, "10-seater HOD meeting table"),
+                ("Rolling Whiteboard Stand", 7, 2, "6x4ft double-sided magnetic board"),
+                ("Glass-Front Notice Board", 9, 2, "Corridor department announcement board"),
+                ("Exam Hall Folding Chair", 50, 10, "Stackable auxiliary seating"),
+            ],
+            [
+                ("Whiteboard Magnetic", ["4x3ft", "6x4ft", "8x4ft"]),
+                ("Pin-Up Soft Board", ["3x2ft Green", "4x3ft Blue", "6x4ft Grey"]),
+                ("Storage Rack", ["Heavy-Duty 4-Tier", "Parts Bin Cabinet", "Wall-Mount Key Box"]),
+                ("Visitor Chair", ["Cushioned", "Plastic Stackable", "Waiting Bench 3-Seater"]),
+                ("Equipment Trolley", ["2-Tier Lab Cart", "Projector Stand", "Water Dispenser Stand"]),
+                ("Cupboard Unit", ["2-Door Pedestal", "3-Drawer Filing", "Glass Lab Cabinet"]),
+            ],
+        ),
+        "Sports": (
+            [
+                ("Kashmir Willow Cricket Bat", 10, 3, "Inter-collegiate practice & match bat"),
+                ("SG Leather Cricket Ball", 18, 5, "Match-grade red leather ball"),
+                ("Wooden Cricket Stumps Set", 6, 2, "Regulation wickets with bails"),
+                ("Nivia Football Size 5", 12, 3, "Campus turf football"),
+                ("Spalding Basketball Size 7", 10, 3, "Outdoor/indoor court basketball"),
+                ("Cosco Volleyball", 10, 3, "Official stitched volleyball"),
+                ("Yonex Badminton Racket", 16, 4, "Graphite frame gymkhana racket"),
+                ("Yonex Mavis 350 Shuttlecock Tube", 20, 6, "Nylon shuttlecocks (6 per tube)"),
+                ("Stag Table Tennis Racket", 12, 3, "Gymkhana indoor TT bat"),
+                ("Carrom Board Full Size", 6, 2, "Tournament ply board with coins"),
+                ("Chess Board & Coin Set", 14, 4, "Magnetic club chess set"),
+                ("Handball Official Size", 6, 2, "College sports department stock"),
+            ],
+            [
+                ("Sports Gear", ["Cricket Batting Gloves", "Cricket Batting Pads", "Wicket-Keeping Gloves", "Football Goal Net", "Basketball Ring Net", "Volleyball Net", "Badminton Net", "TT Net & Clamp", "TT Ball Pack 6pc", "Skipping Rope", "Training Cones Set", "Stopwatch Digital", "Referee Whistle", "Air Pump with Needle", "Shot Put 7.26kg", "Discus 2kg", "Relay Baton Set"]),
+            ],
+        ),
+        "Other": (
+            [
+                ("First Aid Wall Kit (50-Person)", 8, 2, "Lab & corridor emergency medical box"),
+                ("ABC Fire Extinguisher (4kg)", 12, 3, "Annual inspected safety unit"),
+                ("CO2 Fire Extinguisher (2kg)", 6, 2, "Server room & electrical lab safety"),
+                ("White Cotton Lab Coat (Medium)", 2, 6, "Chemistry & workshop apron"),
+                ("White Cotton Lab Coat (Large)", 24, 6, "Chemistry & workshop apron"),
+                ("Safety Goggles (Anti-Fog)", 32, 8, "Workshop & chemical splash protection"),
+                ("Insulated Electrical Gloves", 8, 2, "High-voltage lab safety gloves"),
+                ("Aluminum Step Ladder (6ft)", 5, 1, "Maintenance & projector access"),
+                ("Bosch Electric Drill Kit", 3, 1, "Campus maintenance power tool"),
+                ("Handheld Megaphone", 3, 1, "Sports day & cultural fest PA"),
+            ],
+            [
+                ("Utility Item", ["ID Card Lanyard Pack", "ID Card Holder Vertical", "Barcode Sticker Roll", "Thermal Receipt Roll", "Microfiber Cleaning Cloth", "Isopropyl Alcohol 500ml", "Hand Sanitizer 500ml", "Sanitary Bin Liner Roll", "Padlock Heavy Brass 50mm", "Padlock Medium 40mm", "Door Closer Hydraulic", "Extension Reel 25m", "Cable Tie Pack 100pc", "Insulation Tape Pack", "WD-40 Spray 420ml", "Dust Mask Pack 50pc"]),
+            ],
+        ),
+    }
+
+    for category, (base_items, variant_groups) in catalog_specs.items():
+        for name, qty, min_lvl, desc in base_items:
+            days = (len(items) * 3) % 90 + 5
+            items.append(
+                Product(
+                    name=name,
+                    category=category,
+                    quantity=qty,
+                    min_stock_level=min_lvl,
+                    description=desc,
+                    date_of_issue=today - timedelta(days=days),
+                )
+            )
+        for prefix, variants in variant_groups:
+            for idx, variant in enumerate(variants):
+                name = f"{prefix} ({variant})" if prefix != "Sports Gear" and prefix != "Utility Item" else variant
+                # Create realistic variety, with a few deliberate low-stock items for Alerts
+                if (len(items) + idx) % 29 == 0:
+                    qty, min_lvl = 2, 6
+                elif (len(items) + idx) % 53 == 0:
+                    qty, min_lvl = 0, 4
+                else:
+                    qty = 8 + ((len(items) * 7 + idx * 5) % 45)
+                    min_lvl = 3 + ((len(items) + idx) % 6)
+                days = (len(items) * 2) % 110 + 3
+                items.append(
+                    Product(
+                        name=name,
+                        category=category,
+                        quantity=qty,
+                        min_stock_level=min_lvl,
+                        description=f"VPPCOE store {category.lower()} inventory — {name}",
+                        date_of_issue=today - timedelta(days=days),
+                    )
+                )
+
+    return items
+
+
 def seed_sample_data() -> None:
-    """Seed realistic sample inventory, students, and assignments if DB is empty."""
+    """Seed 300+ realistic VPPCOE campus store products, students, and assignments if DB is empty."""
     if Product.query.count() > 0 or Student.query.count() > 0:
         return
 
     today = datetime.utcnow().date()
-    sample_products = [
-        Product(name="Dell XPS 15 Laptop", category="Electronics", quantity=10, min_stock_level=3, description="High-performance laptop for CS labs and projects", date_of_issue=today - timedelta(days=45)),
-        Product(name="HP LaserJet Pro Printer", category="Electronics", quantity=4, min_stock_level=2, description="Networked monochrome office printer", date_of_issue=today - timedelta(days=60)),
-        Product(name="Arduino Starter Kit", category="Lab Equipment", quantity=2, min_stock_level=5, description="Microcontroller kit with sensors and breadboards", date_of_issue=today - timedelta(days=25)),
-        Product(name="Digital Microscope", category="Lab Equipment", quantity=8, min_stock_level=2, description="USB digital microscope for biology lab", date_of_issue=today - timedelta(days=40)),
-        Product(name="Epson HD Projector", category="Electronics", quantity=3, min_stock_level=2, description="1080p seminar hall projector", date_of_issue=today - timedelta(days=35)),
-        Product(name="Casio fx-991EX Calculator", category="Electronics", quantity=3, min_stock_level=5, description="Scientific calculator for engineering exams", date_of_issue=today - timedelta(days=15)),
-        Product(name="Ergonomic Office Chair", category="Furniture", quantity=14, min_stock_level=5, description="Adjustable mesh office chair", date_of_issue=today - timedelta(days=90)),
-        Product(name="Whiteboard Markers (Pack)", category="Stationery", quantity=48, min_stock_level=10, description="Assorted low-odor dry-erase markers", date_of_issue=today - timedelta(days=10)),
-        Product(name="A4 Ruled Notebooks", category="Stationery", quantity=95, min_stock_level=20, description="200-page campus stationery notebooks", date_of_issue=today - timedelta(days=12)),
-        Product(name="Spalding Basketball", category="Sports", quantity=12, min_stock_level=4, description="Official size 7 indoor/outdoor basketball", date_of_issue=today - timedelta(days=30)),
-    ]
+    sample_products = _build_institutional_products(today)
     db.session.add_all(sample_products)
     db.session.flush()
 
     sample_students = [
-        Student(full_name="Aarav Sharma", roll_number="CS2024001", email="aarav.sharma@campus.edu", phone="+91 98201 11201", department="Computer Science"),
-        Student(full_name="Priya Nair", roll_number="EE2024002", email="priya.nair@campus.edu", phone="+91 98201 11202", department="Electrical Engineering"),
-        Student(full_name="Rohan Mehta", roll_number="ME2024003", email="rohan.mehta@campus.edu", phone="+91 98201 11203", department="Mechanical Engineering"),
-        Student(full_name="Ananya Verma", roll_number="CS2024004", email="ananya.verma@campus.edu", phone="+91 98201 11204", department="Computer Science"),
-        Student(full_name="Kabir Joshi", roll_number="EC2024005", email="kabir.joshi@campus.edu", phone="+91 98201 11205", department="Electronics & Comm"),
-        Student(full_name="Sneha Kulkarni", roll_number="CE2024006", email="sneha.kulkarni@campus.edu", phone="+91 98201 11206", department="Civil Engineering"),
+        Student(full_name="Aarav Sharma", roll_number="VU1F2223001", email="aarav.sharma@vppcoe.ac.in", phone="+91 98201 11201", department="Computer Engineering"),
+        Student(full_name="Priya Nair", roll_number="VU2F2223002", email="priya.nair@vppcoe.ac.in", phone="+91 98201 11202", department="Information Technology"),
+        Student(full_name="Rohan Mehta", roll_number="VU3F2223003", email="rohan.mehta@vppcoe.ac.in", phone="+91 98201 11203", department="AI & Data Science"),
+        Student(full_name="Ananya Verma", roll_number="VU1F2223004", email="ananya.verma@vppcoe.ac.in", phone="+91 98201 11204", department="Computer Engineering"),
+        Student(full_name="Kabir Joshi", roll_number="VU4F2223005", email="kabir.joshi@vppcoe.ac.in", phone="+91 98201 11205", department="Electronics & Telecom"),
+        Student(full_name="Sneha Kulkarni", roll_number="VU2F2223006", email="sneha.kulkarni@vppcoe.ac.in", phone="+91 98201 11206", department="Information Technology"),
+        Student(full_name="Siddharth Patil", roll_number="VU5F2223007", email="siddharth.patil@vppcoe.ac.in", phone="+91 98201 11207", department="Mechanical Engineering"),
+        Student(full_name="Meera Deshmukh", roll_number="VU4F2223008", email="meera.deshmukh@vppcoe.ac.in", phone="+91 98201 11208", department="Electronics & Telecom"),
+        Student(full_name="Aditya Rao", roll_number="VU1F2223009", email="aditya.rao@vppcoe.ac.in", phone="+91 98201 11209", department="Computer Engineering"),
+        Student(full_name="Tanvi Gokhale", roll_number="VU3F2223010", email="tanvi.gokhale@vppcoe.ac.in", phone="+91 98201 11210", department="AI & Data Science"),
+        Student(full_name="Omkar Sawant", roll_number="VU6F2223011", email="omkar.sawant@vppcoe.ac.in", phone="+91 98201 11211", department="Civil Engineering"),
+        Student(full_name="Ishita Bane", roll_number="VU2F2223012", email="ishita.bane@vppcoe.ac.in", phone="+91 98201 11212", department="Information Technology"),
+        Student(full_name="Harshvardhan More", roll_number="VU5F2223013", email="harsh.more@vppcoe.ac.in", phone="+91 98201 11213", department="Mechanical Engineering"),
+        Student(full_name="Nidhi Chavan", roll_number="VU1F2223014", email="nidhi.chavan@vppcoe.ac.in", phone="+91 98201 11214", department="Computer Engineering"),
+        Student(full_name="Pranav Kadam", roll_number="VU4F2223015", email="pranav.kadam@vppcoe.ac.in", phone="+91 98201 11215", department="Electronics & Telecom"),
+        Student(full_name="Riya Shinde", roll_number="VU3F2223016", email="riya.shinde@vppcoe.ac.in", phone="+91 98201 11216", department="AI & Data Science"),
     ]
     db.session.add_all(sample_students)
     db.session.flush()
 
-    # Create active assignments (one overdue >30 days so Notifications feels real)
+    by_name = {p.name: p for p in sample_products}
     assignment_specs = [
-        (sample_students[0], sample_products[0], 36),  # Overdue laptop
-        (sample_students[1], sample_products[2], 14),  # Arduino kit
-        (sample_students[2], sample_products[5], 8),   # Calculator
-        (sample_students[4], sample_products[4], 5),   # Projector
+        (sample_students[0], by_name.get("Dell Latitude 5440 Laptop"), 38),
+        (sample_students[1], by_name.get("Arduino Uno R3 Board"), 34),
+        (sample_students[2], by_name.get("Raspberry Pi 5 (8GB) Kit"), 31),
+        (sample_students[4], by_name.get("Fluke 115 Digital Multimeter"), 19),
+        (sample_students[6], by_name.get("Mitutoyo Vernier Caliper (150mm)"), 14),
+        (sample_students[7], by_name.get("Tektronix Digital Storage Oscilloscope"), 10),
+        (sample_students[9], by_name.get("Epson EB-FH06 HD Projector"), 6),
+        (sample_students[10], by_name.get("Casio fx-991EX Scientific Calculator"), 4),
     ]
     for student, product, days_ago in assignment_specs:
+        if not product or product.quantity <= 0:
+            continue
         assigned_dt = datetime.utcnow() - timedelta(days=days_ago)
         product.quantity = max(product.quantity - 1, 0)
         if product.quantity == 0:
@@ -1030,30 +1242,43 @@ def seed_sample_data() -> None:
                 student_id=student.id,
                 assigned_date=assigned_dt,
                 status="assigned",
+                notes="Issued for VPPCOE lab / academic project",
             )
         )
 
-    # Historical returned assignment
-    db.session.add(
-        ProductAssignment(
-            product_id=sample_products[3].id,
-            student_id=sample_students[3].id,
-            assigned_date=datetime.utcnow() - timedelta(days=28),
-            returned_date=datetime.utcnow() - timedelta(days=19),
-            status="returned",
+    returned_specs = [
+        (sample_students[3], by_name.get("NodeMCU ESP8266 Board"), 28, 18),
+        (sample_students[5], by_name.get("Canon EOS DSLR Camera"), 22, 20),
+        (sample_students[8], by_name.get("Hakko FX-888D Soldering Station"), 17, 11),
+        (sample_students[11], by_name.get("Spalding Basketball Size 7"), 12, 9),
+    ]
+    for student, product, assigned_days_ago, returned_days_ago in returned_specs:
+        if not product:
+            continue
+        db.session.add(
+            ProductAssignment(
+                product_id=product.id,
+                student_id=student.id,
+                assigned_date=datetime.utcnow() - timedelta(days=assigned_days_ago),
+                returned_date=datetime.utcnow() - timedelta(days=returned_days_ago),
+                status="returned",
+            )
         )
-    )
 
     admin_user = User.query.filter_by(username=app.config["DEMO_ADMIN_USERNAME"]).first()
+    uid = admin_user.id if admin_user else None
     db.session.add_all(
         [
-            ActivityLog(user_id=admin_user.id if admin_user else None, action="seed_data", details="Initialized sample inventory and student records", timestamp=datetime.utcnow() - timedelta(days=36)),
-            ActivityLog(user_id=admin_user.id if admin_user else None, action="assign_product", details="Assigned Dell XPS 15 Laptop to Aarav Sharma (CS2024001)", timestamp=datetime.utcnow() - timedelta(days=36)),
-            ActivityLog(user_id=admin_user.id if admin_user else None, action="assign_product", details="Assigned Arduino Starter Kit to Priya Nair (EE2024002)", timestamp=datetime.utcnow() - timedelta(days=14)),
-            ActivityLog(user_id=admin_user.id if admin_user else None, action="return_product", details="Returned Digital Microscope from Ananya Verma (CS2024004)", timestamp=datetime.utcnow() - timedelta(days=19)),
+            ActivityLog(user_id=uid, action="seed_data", details=f"Loaded {len(sample_products)} VPPCOE institutional inventory items and {len(sample_students)} student records", timestamp=datetime.utcnow() - timedelta(days=38)),
+            ActivityLog(user_id=uid, action="assign_product", details="Issued Dell Latitude 5440 Laptop to Aarav Sharma (VU1F2223001)", timestamp=datetime.utcnow() - timedelta(days=38)),
+            ActivityLog(user_id=uid, action="assign_product", details="Issued Arduino Uno R3 Board to Priya Nair (VU2F2223002)", timestamp=datetime.utcnow() - timedelta(days=34)),
+            ActivityLog(user_id=uid, action="assign_product", details="Issued Raspberry Pi 5 (8GB) Kit to Rohan Mehta (VU3F2223003)", timestamp=datetime.utcnow() - timedelta(days=31)),
+            ActivityLog(user_id=uid, action="return_product", details="Returned Canon EOS DSLR Camera from Sneha Kulkarni (VU2F2223006)", timestamp=datetime.utcnow() - timedelta(days=20)),
+            ActivityLog(user_id=uid, action="return_product", details="Returned NodeMCU ESP8266 Board from Ananya Verma (VU1F2223004)", timestamp=datetime.utcnow() - timedelta(days=18)),
         ]
     )
     db.session.commit()
+    app.logger.info("Seeded %d VPPCOE store products and %d students", len(sample_products), len(sample_students))
 
 
 def init_db() -> None:
