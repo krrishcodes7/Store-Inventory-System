@@ -1185,8 +1185,73 @@ def _build_institutional_products(today):
     return items
 
 
+def _build_institutional_students():
+    """Build 486 unique, realistic VPPCOE engineering student records across 6 departments."""
+    first_names = [
+        "Aarav", "Priya", "Rohan", "Ananya", "Kabir", "Sneha", "Siddharth", "Meera",
+        "Aditya", "Tanvi", "Omkar", "Ishita", "Harshvardhan", "Nidhi", "Pranav", "Riya",
+        "Vivaan", "Diya", "Arjun", "Kavya", "Aryan", "Aditi", "Yash", "Pooja",
+        "Shreyas", "Neha", "Tejas", "Sakshi", "Raghav", "Shruti", "Kunal", "Saniya",
+        "Saurabh", "Mansi", "Nikhil", "Vaishnavi", "Varun", "Komal", "Dev", "Aishwarya",
+        "Harsh", "Rutuja", "Mayur", "Gauri", "Abhishek", "Bhakti", "Akshay", "Divya",
+        "Sanket", "Apurva", "Tushar", "Prajakta", "Chinmay", "Manasi", "Parth", "Shreya",
+        "Rishi", "Vedika", "Dhruv", "Anjali", "Sahil", "Kritika", "Mihir", "Nandini",
+        "atharv", "Palak", "Vedant", "Sanika", "Raj", "Tanaya", "Karan", "Srishti",
+    ]
+    first_names = [n.capitalize() for n in first_names]
+    last_names = [
+        "Sharma", "Nair", "Mehta", "Verma", "Joshi", "Kulkarni", "Patil", "Deshmukh",
+        "Rao", "Gokhale", "Sawant", "Bane", "More", "Chavan", "Kadam", "Shinde",
+        "Pawar", "Jadhav", "Bhosale", "Salunkhe", "Desai", "Kamble", "Gaikwad", "Khatri",
+        "Singh", "Gupta", "Patel", "Shah", "Malhotra", "Kapoor", "Menon", "Iyer",
+        "Thakur", "Mishra", "Dubey", "Tiwari", "Pandey", "Yadav", "Chaudhary", "Shetty",
+        "Bhat", "Kamat", "Naik", "Parab", "Rane", "Gavate", "Mane", "Nikam",
+    ]
+    dept_plan = [
+        ("Computer Engineering", "1F", 110),
+        ("Information Technology", "2F", 95),
+        ("AI & Data Science", "3F", 80),
+        ("Electronics & Telecom", "4F", 78),
+        ("Mechanical Engineering", "5F", 68),
+        ("Civil Engineering", "6F", 55),
+    ]
+    years = ["2223", "2324", "2425", "2526"]
+
+    students = []
+    used_emails = set()
+    global_idx = 0
+
+    for dept_name, dept_code, count in dept_plan:
+        for i in range(count):
+            fname = first_names[(global_idx * 7 + i * 3) % len(first_names)]
+            lname = last_names[(global_idx * 5 + i * 11) % len(last_names)]
+            year_tag = years[i % len(years)]
+            roll = f"VU{dept_code}{year_tag}{(i + 1):03d}"
+
+            base_email = f"{fname.lower()}.{lname.lower()}"
+            email = f"{base_email}@vppcoe.ac.in"
+            if email in used_emails:
+                email = f"{base_email}.{roll.lower()}@vppcoe.ac.in"
+            used_emails.add(email)
+
+            phone_mid = 98200 + (global_idx % 99)
+            phone_end = 10000 + ((global_idx * 73) % 89999)
+            students.append(
+                Student(
+                    full_name=f"{fname} {lname}",
+                    roll_number=roll,
+                    email=email,
+                    phone=f"+91 {phone_mid} {phone_end}",
+                    department=dept_name,
+                )
+            )
+            global_idx += 1
+
+    return students
+
+
 def seed_sample_data() -> None:
-    """Seed 300+ realistic VPPCOE campus store products, students, and assignments if DB is empty."""
+    """Seed 300+ products and 480+ students for the VPPCOE campus store if DB is empty."""
     if Product.query.count() > 0 or Student.query.count() > 0:
         return
 
@@ -1195,39 +1260,43 @@ def seed_sample_data() -> None:
     db.session.add_all(sample_products)
     db.session.flush()
 
-    sample_students = [
-        Student(full_name="Aarav Sharma", roll_number="VU1F2223001", email="aarav.sharma@vppcoe.ac.in", phone="+91 98201 11201", department="Computer Engineering"),
-        Student(full_name="Priya Nair", roll_number="VU2F2223002", email="priya.nair@vppcoe.ac.in", phone="+91 98201 11202", department="Information Technology"),
-        Student(full_name="Rohan Mehta", roll_number="VU3F2223003", email="rohan.mehta@vppcoe.ac.in", phone="+91 98201 11203", department="AI & Data Science"),
-        Student(full_name="Ananya Verma", roll_number="VU1F2223004", email="ananya.verma@vppcoe.ac.in", phone="+91 98201 11204", department="Computer Engineering"),
-        Student(full_name="Kabir Joshi", roll_number="VU4F2223005", email="kabir.joshi@vppcoe.ac.in", phone="+91 98201 11205", department="Electronics & Telecom"),
-        Student(full_name="Sneha Kulkarni", roll_number="VU2F2223006", email="sneha.kulkarni@vppcoe.ac.in", phone="+91 98201 11206", department="Information Technology"),
-        Student(full_name="Siddharth Patil", roll_number="VU5F2223007", email="siddharth.patil@vppcoe.ac.in", phone="+91 98201 11207", department="Mechanical Engineering"),
-        Student(full_name="Meera Deshmukh", roll_number="VU4F2223008", email="meera.deshmukh@vppcoe.ac.in", phone="+91 98201 11208", department="Electronics & Telecom"),
-        Student(full_name="Aditya Rao", roll_number="VU1F2223009", email="aditya.rao@vppcoe.ac.in", phone="+91 98201 11209", department="Computer Engineering"),
-        Student(full_name="Tanvi Gokhale", roll_number="VU3F2223010", email="tanvi.gokhale@vppcoe.ac.in", phone="+91 98201 11210", department="AI & Data Science"),
-        Student(full_name="Omkar Sawant", roll_number="VU6F2223011", email="omkar.sawant@vppcoe.ac.in", phone="+91 98201 11211", department="Civil Engineering"),
-        Student(full_name="Ishita Bane", roll_number="VU2F2223012", email="ishita.bane@vppcoe.ac.in", phone="+91 98201 11212", department="Information Technology"),
-        Student(full_name="Harshvardhan More", roll_number="VU5F2223013", email="harsh.more@vppcoe.ac.in", phone="+91 98201 11213", department="Mechanical Engineering"),
-        Student(full_name="Nidhi Chavan", roll_number="VU1F2223014", email="nidhi.chavan@vppcoe.ac.in", phone="+91 98201 11214", department="Computer Engineering"),
-        Student(full_name="Pranav Kadam", roll_number="VU4F2223015", email="pranav.kadam@vppcoe.ac.in", phone="+91 98201 11215", department="Electronics & Telecom"),
-        Student(full_name="Riya Shinde", roll_number="VU3F2223016", email="riya.shinde@vppcoe.ac.in", phone="+91 98201 11216", department="AI & Data Science"),
-    ]
+    sample_students = _build_institutional_students()
     db.session.add_all(sample_students)
     db.session.flush()
 
     by_name = {p.name: p for p in sample_products}
-    assignment_specs = [
-        (sample_students[0], by_name.get("Dell Latitude 5440 Laptop"), 38),
-        (sample_students[1], by_name.get("Arduino Uno R3 Board"), 34),
-        (sample_students[2], by_name.get("Raspberry Pi 5 (8GB) Kit"), 31),
-        (sample_students[4], by_name.get("Fluke 115 Digital Multimeter"), 19),
-        (sample_students[6], by_name.get("Mitutoyo Vernier Caliper (150mm)"), 14),
-        (sample_students[7], by_name.get("Tektronix Digital Storage Oscilloscope"), 10),
-        (sample_students[9], by_name.get("Epson EB-FH06 HD Projector"), 6),
-        (sample_students[10], by_name.get("Casio fx-991EX Scientific Calculator"), 4),
+    # Diverse active assignments (first 4 are overdue >30 days so Notifications is active)
+    active_specs = [
+        (0, "Dell Latitude 5440 Laptop", 38),
+        (110, "Arduino Uno R3 Board", 35),
+        (205, "Raspberry Pi 5 (8GB) Kit", 33),
+        (285, "Fluke 115 Digital Multimeter", 31),
+        (363, "Mitutoyo Vernier Caliper (150mm)", 26),
+        (431, "Tektronix Digital Storage Oscilloscope", 24),
+        (12, "Epson EB-FH06 HD Projector", 21),
+        (120, "HP ProDesk 400 Desktop PC", 19),
+        (215, "NodeMCU ESP8266 Board", 17),
+        (295, "Rigol Arbitrary Function Generator", 15),
+        (370, "Mitutoyo Micrometer Screw Gauge", 13),
+        (440, "Decade Resistance Box", 11),
+        (25, "Arduino Mega 2560 Rev3", 9),
+        (135, "Raspberry Pi 4 Model B (4GB)", 8),
+        (230, "Hakko FX-888D Soldering Station", 7),
+        (310, "Olympus Compound Microscope", 6),
+        (385, "Wheatstone Bridge Apparatus", 5),
+        (450, "Spectrometer Optical Bench", 5),
+        (40, "TP-Link 24-Port Gigabit Switch", 4),
+        (150, "D-Link Wi-Fi 6 Access Point", 4),
+        (245, "Saleae Logic Analyzer (8-Ch)", 3),
+        (325, "LCR Meter Benchtop Unit", 3),
+        (400, "Travelling Microscope", 2),
+        (460, "Casio fx-991EX Scientific Calculator", 2),
+        (55, "Canon EOS DSLR Camera", 1),
+        (165, "APC 600VA UPS Backup Unit", 1),
     ]
-    for student, product, days_ago in assignment_specs:
+    for student_idx, product_name, days_ago in active_specs:
+        student = sample_students[student_idx]
+        product = by_name.get(product_name)
         if not product or product.quantity <= 0:
             continue
         assigned_dt = datetime.utcnow() - timedelta(days=days_ago)
@@ -1247,18 +1316,27 @@ def seed_sample_data() -> None:
         )
 
     returned_specs = [
-        (sample_students[3], by_name.get("NodeMCU ESP8266 Board"), 28, 18),
-        (sample_students[5], by_name.get("Canon EOS DSLR Camera"), 22, 20),
-        (sample_students[8], by_name.get("Hakko FX-888D Soldering Station"), 17, 11),
-        (sample_students[11], by_name.get("Spalding Basketball Size 7"), 12, 9),
+        (3, "NodeMCU ESP8266 Board", 29, 20),
+        (114, "Spalding Basketball Size 7", 27, 19),
+        (210, "Nivia Football Size 5", 25, 18),
+        (290, "Yonex Badminton Racket", 23, 16),
+        (368, "Kashmir Willow Cricket Bat", 21, 14),
+        (435, "Stag Table Tennis Racket", 20, 12),
+        (18, "Dell Latitude 5440 Laptop", 18, 11),
+        (128, "Epson EB-FH06 HD Projector", 16, 10),
+        (222, "Fluke 115 Digital Multimeter", 14, 8),
+        (302, "Arduino Uno R3 Board", 12, 7),
+        (378, "Mitutoyo Vernier Caliper (150mm)", 10, 5),
+        (445, "Olympus Compound Microscope", 8, 4),
     ]
-    for student, product, assigned_days_ago, returned_days_ago in returned_specs:
+    for student_idx, product_name, assigned_days_ago, returned_days_ago in returned_specs:
+        product = by_name.get(product_name)
         if not product:
             continue
         db.session.add(
             ProductAssignment(
                 product_id=product.id,
-                student_id=student.id,
+                student_id=sample_students[student_idx].id,
                 assigned_date=datetime.utcnow() - timedelta(days=assigned_days_ago),
                 returned_date=datetime.utcnow() - timedelta(days=returned_days_ago),
                 status="returned",
@@ -1270,11 +1348,11 @@ def seed_sample_data() -> None:
     db.session.add_all(
         [
             ActivityLog(user_id=uid, action="seed_data", details=f"Loaded {len(sample_products)} VPPCOE institutional inventory items and {len(sample_students)} student records", timestamp=datetime.utcnow() - timedelta(days=38)),
-            ActivityLog(user_id=uid, action="assign_product", details="Issued Dell Latitude 5440 Laptop to Aarav Sharma (VU1F2223001)", timestamp=datetime.utcnow() - timedelta(days=38)),
-            ActivityLog(user_id=uid, action="assign_product", details="Issued Arduino Uno R3 Board to Priya Nair (VU2F2223002)", timestamp=datetime.utcnow() - timedelta(days=34)),
-            ActivityLog(user_id=uid, action="assign_product", details="Issued Raspberry Pi 5 (8GB) Kit to Rohan Mehta (VU3F2223003)", timestamp=datetime.utcnow() - timedelta(days=31)),
-            ActivityLog(user_id=uid, action="return_product", details="Returned Canon EOS DSLR Camera from Sneha Kulkarni (VU2F2223006)", timestamp=datetime.utcnow() - timedelta(days=20)),
-            ActivityLog(user_id=uid, action="return_product", details="Returned NodeMCU ESP8266 Board from Ananya Verma (VU1F2223004)", timestamp=datetime.utcnow() - timedelta(days=18)),
+            ActivityLog(user_id=uid, action="assign_product", details=f"Issued Dell Latitude 5440 Laptop to {sample_students[0].full_name} ({sample_students[0].roll_number})", timestamp=datetime.utcnow() - timedelta(days=38)),
+            ActivityLog(user_id=uid, action="assign_product", details=f"Issued Arduino Uno R3 Board to {sample_students[110].full_name} ({sample_students[110].roll_number})", timestamp=datetime.utcnow() - timedelta(days=35)),
+            ActivityLog(user_id=uid, action="assign_product", details=f"Issued Raspberry Pi 5 (8GB) Kit to {sample_students[205].full_name} ({sample_students[205].roll_number})", timestamp=datetime.utcnow() - timedelta(days=33)),
+            ActivityLog(user_id=uid, action="return_product", details=f"Returned NodeMCU ESP8266 Board from {sample_students[3].full_name} ({sample_students[3].roll_number})", timestamp=datetime.utcnow() - timedelta(days=20)),
+            ActivityLog(user_id=uid, action="return_product", details=f"Returned Epson EB-FH06 HD Projector from {sample_students[128].full_name} ({sample_students[128].roll_number})", timestamp=datetime.utcnow() - timedelta(days=10)),
         ]
     )
     db.session.commit()

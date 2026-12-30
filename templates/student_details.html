@@ -136,6 +136,21 @@
         <i class="bi bi-search"></i>
         <p class="mb-0">No students match your search.</p>
       </div>
+      <div id="studentPaginationBar" class="p-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="small text-muted" id="studentPaginationInfo"></span>
+        <div class="d-flex align-items-center gap-2">
+          <select id="studentPageSizeSelect" class="form-select form-select-sm" style="width: auto;">
+            <option value="25" selected>25 / page</option>
+            <option value="50">50 / page</option>
+            <option value="100">100 / page</option>
+            <option value="all">Show all</option>
+          </select>
+          <div class="btn-group btn-group-sm">
+            <button type="button" class="btn btn-outline-secondary" id="studentPrevBtn">Prev</button>
+            <button type="button" class="btn btn-outline-secondary" id="studentNextBtn">Next</button>
+          </div>
+        </div>
+      </div>
     {% else %}
       <div class="empty-state">
         <i class="bi bi-people"></i>
@@ -172,12 +187,12 @@
             <label class="form-label small fw-semibold">Department *</label>
             <select name="department" class="form-select" required>
               <option value="">Select department</option>
-              <option value="Computer Science">Computer Science</option>
-              <option value="Electronics & Comm">Electronics & Comm</option>
-              <option value="Electrical Engineering">Electrical Engineering</option>
+              <option value="Computer Engineering">Computer Engineering</option>
+              <option value="Information Technology">Information Technology</option>
+              <option value="AI & Data Science">AI & Data Science</option>
+              <option value="Electronics & Telecom">Electronics & Telecom</option>
               <option value="Mechanical Engineering">Mechanical Engineering</option>
               <option value="Civil Engineering">Civil Engineering</option>
-              <option value="Biology">Biology</option>
               <option value="Other">Other</option>
             </select>
           </div>
@@ -289,29 +304,56 @@
     });
   });
 
-  // Search & Department filter
+  // Search, Department filter & pagination
   const searchInput = document.getElementById('studentSearch');
   const deptSelect = document.getElementById('deptFilter');
+  const pageSizeSelect = document.getElementById('studentPageSizeSelect');
+  const prevBtn = document.getElementById('studentPrevBtn');
+  const nextBtn = document.getElementById('studentNextBtn');
+  const pageInfo = document.getElementById('studentPaginationInfo');
+  const pageBar = document.getElementById('studentPaginationBar');
   const rows = Array.from(document.querySelectorAll('#studentsTable tbody tr'));
   const emptyMsg = document.getElementById('noStudentMatch');
+  let studentPage = 1;
 
-  function applyStudentFilters() {
+  function applyStudentFilters(resetPage = false) {
+    if (resetPage) studentPage = 1;
     const q = (searchInput?.value || '').trim().toLowerCase();
     const dept = deptSelect?.value || '';
-    let visible = 0;
 
-    rows.forEach(row => {
+    const matched = rows.filter(row => {
       const matchQ = !q || row.dataset.search.includes(q);
       const matchDept = !dept || row.dataset.dept === dept;
-      const show = matchQ && matchDept;
-      row.classList.toggle('d-none', !show);
-      if (show) visible++;
+      return matchQ && matchDept;
     });
 
-    if (emptyMsg) emptyMsg.classList.toggle('d-none', visible > 0);
+    const rawSize = pageSizeSelect?.value || '25';
+    const pageSize = rawSize === 'all' ? Math.max(matched.length, 1) : parseInt(rawSize, 10);
+    const totalPages = Math.max(Math.ceil(matched.length / pageSize), 1);
+    if (studentPage > totalPages) studentPage = totalPages;
+
+    const start = (studentPage - 1) * pageSize;
+    const end = start + pageSize;
+    const visibleSet = new Set(matched.slice(start, end));
+
+    rows.forEach(row => row.classList.toggle('d-none', !visibleSet.has(row)));
+
+    if (emptyMsg) emptyMsg.classList.toggle('d-none', matched.length > 0);
+    if (pageBar) pageBar.classList.toggle('d-none', matched.length === 0);
+    if (pageInfo) {
+      const showStart = matched.length === 0 ? 0 : start + 1;
+      const showEnd = Math.min(end, matched.length);
+      pageInfo.textContent = `Showing ${showStart}–${showEnd} of ${matched.length} students (Page ${studentPage} of ${totalPages})`;
+    }
+    if (prevBtn) prevBtn.disabled = studentPage <= 1;
+    if (nextBtn) nextBtn.disabled = studentPage >= totalPages;
   }
 
-  searchInput?.addEventListener('input', applyStudentFilters);
-  deptSelect?.addEventListener('change', applyStudentFilters);
+  searchInput?.addEventListener('input', () => applyStudentFilters(true));
+  deptSelect?.addEventListener('change', () => applyStudentFilters(true));
+  pageSizeSelect?.addEventListener('change', () => applyStudentFilters(true));
+  prevBtn?.addEventListener('click', () => { studentPage--; applyStudentFilters(false); });
+  nextBtn?.addEventListener('click', () => { studentPage++; applyStudentFilters(false); });
+  applyStudentFilters(true);
 </script>
 {% endblock %}
