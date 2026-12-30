@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+{% block title %}Reports & Analytics{% endblock %}
+{% block page_title %}Reports & Analytics{% endblock %}
+{% block page_subtitle %}Visual inventory insights, 30-day stock trends, and CSV exports{% endblock %}
+
+{% block content %}
+<!-- Export Bar -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div class="small text-muted">
+    <i class="bi bi-calendar-check me-1"></i> <strong>{{ recent_assignments }}</strong> assignments recorded in the last 30 days
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('export_products') }}" class="btn btn-accent btn-sm">
+      <i class="bi bi-file-earmark-spreadsheet me-1"></i> Export Products CSV
+    </a>
+    <a href="{{ url_for('export_students') }}" class="btn btn-outline-primary btn-sm">
+      <i class="bi bi-file-earmark-spreadsheet me-1"></i> Export Students CSV
+    </a>
+  </div>
+</div>
+
+<!-- KPI Row -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Total Products</div>
+        <div class="stat-value">{{ total_products }}</div>
+      </div>
+      <div class="stat-icon bg-soft-indigo"><i class="bi bi-boxes"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Total Students</div>
+        <div class="stat-value">{{ total_students }}</div>
+      </div>
+      <div class="stat-icon bg-soft-success"><i class="bi bi-people"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Assigned Products</div>
+        <div class="stat-value">{{ assigned_products }}</div>
+      </div>
+      <div class="stat-icon bg-soft-info"><i class="bi bi-person-check"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Low Stock Alerts</div>
+        <div class="stat-value {{ 'text-warning' if low_stock_products > 0 else '' }}">{{ low_stock_products }}</div>
+      </div>
+      <div class="stat-icon bg-soft-warning"><i class="bi bi-exclamation-triangle"></i></div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-5">
+    <div class="app-card h-100">
+      <div class="app-card-header">
+        <h2 class="h6 fw-bold mb-0"><i class="bi bi-pie-chart text-primary me-2"></i>Products by Category</h2>
+      </div>
+      <div class="app-card-body">
+        <div class="chart-box">
+          <canvas id="categoryChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="app-card h-100">
+      <div class="app-card-header">
+        <h2 class="h6 fw-bold mb-0"><i class="bi bi-bar-chart text-success me-2"></i>Students by Department</h2>
+      </div>
+      <div class="app-card-body">
+        <div class="chart-box">
+          <canvas id="departmentChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Stock Trend Line Chart -->
+<div class="app-card mb-4">
+  <div class="app-card-header">
+    <h2 class="h6 fw-bold mb-0"><i class="bi bi-graph-up-arrow text-info me-2"></i>Stock Levels Trend (Last 30 Days)</h2>
+    <span class="pill pill-info">Live API</span>
+  </div>
+  <div class="app-card-body">
+    <div class="chart-box" style="height: 280px;">
+      <canvas id="stockTrendChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Assignment History -->
+<div class="app-card">
+  <div class="app-card-header">
+    <h2 class="h6 fw-bold mb-0"><i class="bi bi-list-ul text-secondary me-2"></i>Recent Assignment History</h2>
+  </div>
+  <div class="table-responsive">
+    {% if recent_assignment_rows %}
+      <table class="table table-clean mb-0">
+        <thead>
+          <tr>
+            <th>Student</th>
+            <th>Product</th>
+            <th>Assigned</th>
+            <th>Returned</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in recent_assignment_rows %}
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ a.student.full_name if a.student else 'N/A' }}</div>
+                <div class="small text-muted">{{ a.student.department if a.student else '' }}</div>
+              </td>
+              <td>{{ a.product.name if a.product else 'N/A' }}</td>
+              <td class="small text-muted">{{ a.assigned_date.strftime('%b %d, %Y') if a.assigned_date else '—' }}</td>
+              <td class="small text-muted">{{ a.returned_date.strftime('%b %d, %Y') if a.returned_date else '—' }}</td>
+              <td>
+                {% if a.status == 'assigned' %}
+                  <span class="pill pill-info">Active</span>
+                {% else %}
+                  <span class="pill pill-success">Returned</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="empty-state">
+        <i class="bi bi-clipboard-data"></i>
+        <p class="mb-0">No assignment history available yet.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const categoryData = {{ category_data|safe }};
+  const departmentData = {{ department_data|safe }};
+
+  const catCanvas = document.getElementById('categoryChart');
+  if (catCanvas && Object.keys(categoryData).length > 0) {
+    new Chart(catCanvas, {
+      type: 'doughnut',
+      data: {
+        labels: Object.keys(categoryData),
+        datasets: [{
+          data: Object.values(categoryData),
+          backgroundColor: ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#f43f5e', '#8b5cf6'],
+          borderWidth: 2,
+          borderColor: '#ffffff'
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '62%',
+        plugins: {
+          legend: { position: 'bottom', labels: { usePointStyle: true, padding: 12 } }
+        }
+      }
+    });
+  }
+
+  const deptCanvas = document.getElementById('departmentChart');
+  if (deptCanvas && Object.keys(departmentData).length > 0) {
+    new Chart(deptCanvas, {
+      type: 'bar',
+      data: {
+        labels: Object.keys(departmentData),
+        datasets: [{
+          label: 'Students',
+          data: Object.values(departmentData),
+          backgroundColor: '#4f46e5',
+          borderRadius: 8,
+          maxBarThickness: 46
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, ticks: { stepSize: 1, precision: 0 }, grid: { color: '#f1f5f9' } },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+  }
+
+  // Load 30-day stock trend from /api/analytics
+  fetch('{{ url_for("api_analytics") }}')
+    .then(r => r.json())
+    .then(data => {
+      const trend = data.stock_trend || [];
+      const trendCanvas = document.getElementById('stockTrendChart');
+      if (!trendCanvas || trend.length === 0) return;
+
+      new Chart(trendCanvas, {
+        type: 'line',
+        data: {
+          labels: trend.map(pt => pt.date),
+          datasets: [{
+            label: 'Total Units in Stock',
+            data: trend.map(pt => pt.stock),
+            borderColor: '#0ea5e9',
+            backgroundColor: 'rgba(14, 165, 233, 0.12)',
+            fill: true,
+            tension: 0.35,
+            pointRadius: 2,
+            pointHoverRadius: 5,
+            borderWidth: 2.5
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: false, grid: { color: '#f1f5f9' } },
+            x: { ticks: { maxTicksLimit: 10 }, grid: { display: false } }
+          }
+        }
+      });
+    })
+    .catch(err => console.error('Analytics fetch error:', err));
+</script>
+{% endblock %}

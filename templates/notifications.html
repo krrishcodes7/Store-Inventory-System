@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block page_title %}Notifications & Alerts{% endblock %}
+{% block page_subtitle %}Actionable low-stock warnings and overdue student returns{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <!-- Low Stock Products -->
+  <div class="col-lg-6">
+    <div class="app-card h-100">
+      <div class="app-card-header">
+        <h2 class="h6 fw-bold mb-0">
+          <i class="bi bi-exclamation-triangle text-warning me-2"></i>Low Stock Alerts
+        </h2>
+        <span class="pill {{ 'pill-warning' if low_stock_products else 'pill-success' }}">
+          {{ low_stock_products|length }} items
+        </span>
+      </div>
+      <div class="table-responsive">
+        {% if low_stock_products %}
+          <table class="table table-clean mb-0">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Current / Min</th>
+                <th>Status</th>
+                <th class="text-end">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for product in low_stock_products %}
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ product.name }}</div>
+                    <div class="small text-muted">{{ product.category or 'Other' }}</div>
+                  </td>
+                  <td>
+                    <span class="fw-bold {{ 'text-danger' if product.quantity == 0 else 'text-warning' }}">{{ product.quantity }}</span>
+                    <span class="text-muted">/ {{ product.min_stock_level }}</span>
+                  </td>
+                  <td>
+                    {% if product.quantity == 0 %}
+                      <span class="pill pill-danger">Out of Stock</span>
+                    {% else %}
+                      <span class="pill pill-warning">Low Stock</span>
+                    {% endif %}
+                  </td>
+                  <td class="text-end">
+                    <a href="{{ url_for('store') }}" class="btn btn-sm btn-outline-primary">Restock</a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <div class="empty-state">
+            <i class="bi bi-check-circle text-success"></i>
+            <div class="fw-semibold text-dark">Stock levels look great</div>
+            <div class="small">No products are below their minimum threshold.</div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Overdue Returns -->
+  <div class="col-lg-6">
+    <div class="app-card h-100">
+      <div class="app-card-header">
+        <h2 class="h6 fw-bold mb-0">
+          <i class="bi bi-clock-history text-danger me-2"></i>Overdue Returns (&gt; 30 Days)
+        </h2>
+        <span class="pill {{ 'pill-danger' if overdue_assignments else 'pill-success' }}">
+          {{ overdue_assignments|length }} overdue
+        </span>
+      </div>
+      <div class="table-responsive">
+        {% if overdue_assignments %}
+          <table class="table table-clean mb-0">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Product</th>
+                <th>Duration</th>
+                <th class="text-end">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for a in overdue_assignments %}
+                {% set days_held = (now - a.assigned_date).days if a.assigned_date else 0 %}
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ a.student.full_name if a.student else 'N/A' }}</div>
+                    <div class="small text-muted">{{ a.student.roll_number if a.student else '' }}</div>
+                  </td>
+                  <td>{{ a.product.name if a.product else 'N/A' }}</td>
+                  <td><span class="pill pill-danger">{{ days_held }} days</span></td>
+                  <td class="text-end">
+                    <a href="{{ url_for('students') }}" class="btn btn-sm btn-outline-success">Follow up</a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <div class="empty-state">
+            <i class="bi bi-check-circle text-success"></i>
+            <div class="fw-semibold text-dark">No overdue returns</div>
+            <div class="small">All active assignments are within the 30-day window.</div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
